@@ -556,7 +556,6 @@
     // While boosted, the milestone numbers still ahead of the progress show
     // double values; numbers already reached keep their own value.
     const labels = [...document.querySelectorAll(".label[data-value]")];
-    const rewardAmounts = [...document.querySelectorAll(".reward span[data-amount]")];
     function renderLabels() {
       const boosted = document.getElementById("boostToggle")?.checked;
       for (const el of labels) {
@@ -564,13 +563,6 @@
         const doubled = boosted && v > converted;
         el.textContent = (doubled ? v * 2 : v).toLocaleString("en-US");
         el.classList.toggle("doubled", doubled);
-      }
-      // reward amounts still ahead of the progress double while boosted;
-      // rewards already earned keep their amount
-      for (const el of rewardAmounts) {
-        const v = Number(el.dataset.amount);
-        const doubled = boosted && Number(el.dataset.at) > converted;
-        el.textContent = (doubled ? v * 2 : v).toLocaleString("en-US");
       }
     }
     renderProgress();
@@ -660,6 +652,8 @@
       // boosted milestones get their own animation
       if (MILESTONES.some((m) => before < m && converted >= m)) {
         fireVM(boostToggle.checked ? "triggerBoosterMilestone" : "triggerFly");
+      } else {
+        fireVM("triggerWalk"); // an ordinary tap: walk
       }
       // The chest reward unlocks at 8,000
       if (before < CHEST_AT && converted >= CHEST_AT) chestEl.classList.add("unlocked");

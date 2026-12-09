@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Reward Progress Bar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@800&display=swap" rel="stylesheet" />
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      background: #2b3082;
+      font-family: "Kanit", sans-serif;
+      color: #fff;
+    }
+
+    /* ---------- the bar (Figma "Bar", 325 x 60) ---------- */
+    .bar {
+      position: relative;
+      width: 325.19px;
+      height: 59.82px;
+    }
+
+    /* Outer yellow frame with a light inner border and a 2px drop shadow.
+       It runs from the left edge to under the big reward. */
+    .track {
+      position: absolute;
+      left: 0;
+      top: 21.23px;
+      width: 281.6px;
+      height: 17.36px;
+      box-sizing: border-box;
+      background: #fed846;
+      border: 1px solid #d5d5d5;
+      border-right: none;
+      border-radius: 8.68px 0 0 8.68px;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+    }
+    /* Dark inner groove */
+    .groove {
+      position: absolute;
+      left: 1.35px;
+      top: 1.68px;   /* 2.68 in Figma, minus the 1px border */
+      right: 0;
+      height: 12px;
+      background: #282d71;
+      border-radius: 6px 0 0 6px;
+      box-shadow: inset 0 0 1px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+    /* The yellow fill: one continuous pill, width set by script */
+    .fill {
+      position: absolute;
+      left: 1.65px;
+      top: 0.95px;
+      height: 10px;
+      width: 0;
+      border-radius: 999px;
+      background: #fed846;
+      box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.24), inset 0 -6px 0 #ffcb2d;
+      transition: width 0.45s cubic-bezier(0.3, 0.9, 0.4, 1);
+    }
+
+    /* ---------- reward pills (34px wide, sitting on the track) ---------- */
+    .pill {
+      position: absolute;
+      width: 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 1;
+      transform-origin: 50% 60%;
+    }
+    .pill .icon { display: flex; align-items: center; justify-content: center; }
+    .pill .amount {
+      font-size: 14px;
+      line-height: 14px;
+      letter-spacing: -0.42px;
+      white-space: nowrap;
+      margin-top: -8px;
+    }
+
+    .pill.badge { left: 53.4px; top: 15.01px; }
+    .pill.badge img { width: 34px; height: 30px; display: block; }
+
+    .pill.ball { left: 123.8px; top: 11.49px; }
+    .pill.ball .icon { width: 23.84px; height: 23.84px; }
+
+    .pill.cash { left: 194.2px; top: 17.85px; }
+    .pill.cash .icon { width: 34px; height: 22.04px; }
+
+    /* ---------- big $30 reward at the end ---------- */
+    .big {
+      position: absolute;
+      left: 264.6px;
+      top: 0;
+      width: 60.59px;
+      height: 59.82px;
+      z-index: 1;
+    }
+    .big img { position: absolute; display: block; }
+    .big .halo { left: 7.14px; top: 5.76px; }
+    .big .glow { left: 0.82px; top: -0.41px; }
+    .big .money { left: 0; top: 0; width: 59.8px; height: 59.8px; }
+    .big .amount {
+      position: absolute;
+      left: 0.3px;
+      top: 13.98px;
+      width: 42px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      letter-spacing: -0.72px;
+      text-shadow: 0.875px 1.75px 0 #0d2b02;
+      white-space: nowrap;
+    }
+
+    /* ---------- reached: the reward pops when the fill arrives ---------- */
+    .reached { animation: pop 0.5s ease-out; }
+    @keyframes pop {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.35); }
+      70%  { transform: scale(0.95); }
+      100% { transform: scale(1); }
+    }
+
+    /* ---------- controls ---------- */
+    .controls { display: flex; align-items: center; gap: 16px; }
+    .percent { font-size: 20px; min-width: 64px; text-align: center; }
+    button {
+      font: inherit;
+      font-size: 18px;
+      color: #1d1f4d;
+      background: #fed846;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 24px;
+      box-shadow: inset 0 -5px 0 #ffcb2d;
+      cursor: pointer;
+    }
+    button:active { transform: translateY(2px); }
+    button:disabled { background: #e2e2e2; box-shadow: inset 0 -5px 0 #f2f2f2; color: #9a9a9a; cursor: default; transform: none; }
+    button.secondary { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4); }
+  </style>
+</head>
+<body>
+  <div class="bar" id="bar">
+    <div class="track"><div class="groove"><div class="fill" id="fill"></div></div></div>
+
+    <div class="pill badge" data-at="25">
+      <img src="assets/badge.svg" alt="" />
+    </div>
+    <div class="pill ball" data-at="50">
+      <div class="icon"><img src="assets/ball.svg" alt="" /></div>
+      <span class="amount">200</span>
+    </div>
+    <div class="pill cash" data-at="75">
+      <div class="icon"><img src="assets/cash.svg" alt="" /></div>
+      <span class="amount">200</span>
+    </div>
+    <div class="big" data-at="100">
+      <img class="halo" src="assets/big-circle.svg" alt="" />
+      <img class="glow" src="assets/big-glow.svg" alt="" />
+      <img class="money" src="assets/cash-big.svg" alt="" />
+      <span class="amount">$30</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="secondary" id="resetBtn">Reset</button>
+    <span class="percent" id="percent">0%</span>
+    <button id="addBtn">+5%</button>
+  </div>
+
+  <script>
+    // =====================================================
+    // Progress is 0–100 %. Rewards sit at 25 / 50 / 75 / 100 %.
+    //
+    // The reward icons cover part of the track, so progress is NOT linear
+    // along the bar. Between two rewards the fill only moves through the
+    // track that is visible between them (from the right edge of the
+    // previous icon to the left edge of the next one). When a reward is
+    // reached, the fill slides under its icon and the icon pops.
+    // =====================================================
+    const STEP = 5;
+    const FILL_LEFT = 3;          // x where the fill starts inside the bar
+    const MIN_FILL = 10;          // a fresh fill shows as a round nub, never a sliver
+
+    // Each reward: the value it unlocks at and its left / centre / right edge
+    // on the bar, from the Figma layout. The big reward's centre is where
+    // the track ends.
+    const rewards = [...document.querySelectorAll("[data-at]")];
+    const STOPS = [
+      { at: 0,   left: FILL_LEFT, center: FILL_LEFT, right: FILL_LEFT },
+      { at: 25,  left: 53.4,  center: 70.4,  right: 87.4 },
+      { at: 50,  left: 123.8, center: 140.8, right: 157.8 },
+      { at: 75,  left: 194.2, center: 211.2, right: 228.2 },
+      { at: 100, left: 266,   center: 281,   right: 281 },
+    ];
+
+    // Bar x where the fill should end for a given progress
+    function fillEnd(p) {
+      if (p <= 0) return FILL_LEFT;
+      for (let i = 1; i < STOPS.length; i++) {
+        const prev = STOPS[i - 1], next = STOPS[i];
+        if (p >= next.at) continue;
+        if (p === prev.at) return prev.center;       // just reached: under the icon
+        const f = (p - prev.at) / (next.at - prev.at);
+        // from the previous icon's right edge to the next icon's left edge
+        return prev.right + f * (next.left - prev.right);
+      }
+      return STOPS[STOPS.length - 1].center;
+    }
+
+    const fill = document.getElementById("fill");
+    const percentEl = document.getElementById("percent");
+    const addBtn = document.getElementById("addBtn");
+    let progress = 0;
+
+    function render() {
+      const end = fillEnd(progress);
+      const w = progress > 0 ? Math.max(MIN_FILL, end - FILL_LEFT) : 0;
+      fill.style.width = w + "px";
+      percentEl.textContent = progress + "%";
+      addBtn.disabled = progress >= 100;
+    }
+
+    function pop(el) {
+      el.classList.remove("reached");
+      void el.offsetWidth;            // restart the animation
+      el.classList.add("reached");
+    }
+
+    addBtn.addEventListener("click", () => {
+      if (progress >= 100) return;
+      const before = progress;
+      progress = Math.min(progress + STEP, 100);
+      render();
+      // pop each reward the fill just reached, once the fill gets there
+      for (const r of rewards) {
+        const at = Number(r.dataset.at);
+        if (before < at && progress >= at) setTimeout(() => pop(r), 300);
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      progress = 0;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
